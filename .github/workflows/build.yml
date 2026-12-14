@@ -1,0 +1,40 @@
+name: Build Livify APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip project (if uploaded as zip)
+        run: |
+          if [ -f Livify-Android.zip ]; then unzip -o -q Livify-Android.zip; fi
+          if [ -f Livify/settings.gradle.kts ]; then echo "PROJ=Livify" >> $GITHUB_ENV; else echo "PROJ=." >> $GITHUB_ENV; fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Build APK
+        working-directory: ${{ env.PROJ }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Livify.apk"
+
+      - name: Publish APK for download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: livify-build-${{ github.run_number }}
+          name: Livify APK (build ${{ github.run_number }})
+          files: Livify.apk
