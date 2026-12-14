@@ -15,7 +15,7 @@ jobs:
 
       - name: Unzip project (if uploaded as zip)
         run: |
-          if [ -f Livify-Android.zip ]; then unzip -o -q Livify-Android.zip; fi
+          for z in *.zip; do unzip -o -q "$z"; done
           if [ -f Livify/settings.gradle.kts ]; then echo "PROJ=Livify" >> $GITHUB_ENV; else echo "PROJ=." >> $GITHUB_ENV; fi
 
       - uses: actions/setup-java@v4
