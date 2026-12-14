@@ -10,10 +10,11 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip project (if uploaded as zip)
+      - name: Unzip project
         run: |
           for z in *.zip; do unzip -o -q "$z"; done
           if [ -f Livify/settings.gradle.kts ]; then echo "PROJ=Livify" >> $GITHUB_ENV; else echo "PROJ=." >> $GITHUB_ENV; fi
@@ -22,16 +23,31 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+
+      - name: Prepare signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/livify.jks"
+            echo "LIVIFY_KEYSTORE=$RUNNER_TEMP/livify.jks" >> $GITHUB_ENV
+          else
+            echo "::warning::KEYSTORE_BASE64 secret is missing - updates will not install over old versions"
+          fi
+
       - name: Build APK
         working-directory: ${{ env.PROJ }}
+        env:
+          LIVIFY_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          LIVIFY_UPDATE_REPO: ${{ github.repository }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Livify.apk"
+          ./gradlew assembleRelease --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Livify.apk"
 
       - name: Publish APK for download
         uses: softprops/action-gh-release@v2
         with:
           tag_name: livify-build-${{ github.run_number }}
-          name: Livify APK (build ${{ github.run_number }})
+          name: Livify 1.0.${{ github.run_number }}
           files: Livify.apk
