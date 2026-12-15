@@ -40,6 +40,7 @@ jobs:
         env:
           LIVIFY_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           LIVIFY_UPDATE_REPO: ${{ github.repository }}
+          LIVIFY_LICENSE_URL: ${{ secrets.LICENSE_URL }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --stacktrace
